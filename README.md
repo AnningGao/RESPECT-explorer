@@ -73,3 +73,7 @@ turns off the Jekyll build, so the files are served as they are.
 The site is about 410 MB (1,583 spectrum files of at most 0.26 MB each). GitHub Pages allows 1 GB per
 site and 100 MB per file. To replace the data without growing the history, commit the new `data/` folder
 on a new orphan branch and force-push it to `main`.
+
+## License
+
+MIT (see `LICENSE`). three.js in `vendor/` is under its own MIT license (`vendor/THREE_LICENSE`).
