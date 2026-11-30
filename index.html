@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RESPECT explorer · 1.44 million DESI quasar spectra</title>
+  <meta name="description" content="Interactive 3D map of RESPECT embeddings of DESI DR1 quasar spectra: similarity search, Type II quasar retrieval, BAL classification and redshift offsets." />
+  <meta name="theme-color" content="#04060d" />
+  <link rel="canonical" href="https://anninggao.github.io/RESPECT-explorer/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="RESPECT explorer · 1.44 million DESI quasar spectra" />
+  <meta property="og:description" content="Interactive 3D map of RESPECT embeddings of DESI DR1 quasar spectra: similarity search, Type II quasar retrieval, BAL classification and redshift offsets." />
+  <meta property="og:url" content="https://anninggao.github.io/RESPECT-explorer/" />
+  <meta property="og:image" content="https://anninggao.github.io/RESPECT-explorer/preview.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2210%22 fill=%22%23c49bff%22/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div id="bg"></div>
+  <canvas id="gl"></canvas>
+  <canvas id="overlay"></canvas>
+
+  <header id="brand" class="glass">
+    <div class="wordmark">RESPECT</div>
+    <div class="tagline">A 3D map of <span id="n-table">1.44 million</span> DESI DR1 quasar spectra, as the encoder sees them</div>
+    <nav class="links">
+      <a id="link-paper" href="#" target="_blank" rel="noopener">Paper</a>
+      <a href="https://github.com/AnningGao/RESPECT" target="_blank" rel="noopener">Code</a>
+      <a id="link-data" href="#" target="_blank" rel="noopener">Data</a>
+      <button id="about-btn" class="linklike" type="button">About this map</button>
+    </nav>
+  </header>
+
+  <nav id="modes" class="glass" role="tablist" aria-label="Application">
+    <button role="tab" data-mode="explore" aria-selected="true"><kbd>1</kbd>Explore</button>
+    <button role="tab" data-mode="similarity"><kbd>2</kbd>Similarity</button>
+    <button role="tab" data-mode="typeii"><kbd>3</kbd>Type II</button>
+    <button role="tab" data-mode="bal"><kbd>4</kbd>BAL</button>
+    <button role="tab" data-mode="zoffset"><kbd>5</kbd>Redshift offset</button>
+  </nav>
+
+  <aside id="mode-card" class="glass">
+    <h2 id="mode-title"></h2>
+    <p id="mode-text"></p>
+    <div id="mode-controls"></div>
+    <div id="legend"></div>
+    <div id="mode-count" class="muted small"></div>
+  </aside>
+
+  <footer id="hud" class="glass">
+    <form id="search" autocomplete="off">
+      <input id="search-input" type="text" inputmode="numeric" placeholder="Find a TARGETID" aria-label="Find a TARGETID" />
+    </form>
+    <button id="random-btn" type="button" title="Show a random object">Random</button>
+    <button id="rotate-btn" type="button" title="Auto-rotate (A)" aria-pressed="true">Rotate</button>
+    <button id="reset-btn" type="button" title="Reset the view (R)">Reset view</button>
+    <span class="muted small hint">Drag to rotate · right-drag to pan · scroll to zoom · click a point</span>
+  </footer>
+
+  <div id="tooltip" role="status" aria-live="off"></div>
+  <div id="perf" hidden></div>
+
+  <section id="panel" class="glass" hidden>
+    <div class="panel-head">
+      <a id="cutout-link" target="_blank" rel="noopener" title="Legacy Surveys image">
+        <img id="cutout" alt="Legacy Surveys image of the object" width="72" height="72" />
+      </a>
+      <div class="ids">
+        <div class="eyebrow" id="p-eyebrow">DESI quasar</div>
+        <div class="tid"><span id="p-tid"></span><button id="copy-btn" class="icon" type="button" title="Copy the TARGETID">⧉</button></div>
+        <div class="stats" id="p-stats"></div>
+        <div class="extlinks" id="p-links"></div>
+      </div>
+      <button id="close-btn" class="icon close" type="button" title="Close (Esc)" aria-label="Close">×</button>
+    </div>
+    <div class="spec-toolbar">
+      <div class="seg" id="frame-seg">
+        <button data-frame="obs">Observed</button><button data-frame="rest">Rest frame</button>
+      </div>
+      <label class="small">Smooth
+        <select id="smooth-sel">
+          <option value="1">off</option><option value="3" selected>3</option><option value="7">7</option><option value="15">15</option>
+        </select>
+      </label>
+      <div id="zoom-btns" class="zoom-btns"></div>
+      <button id="full-btn" type="button" title="Show the full spectrum (double-click the plot)">Full range</button>
+    </div>
+    <div class="spec-wrap"><canvas id="spec"></canvas><div id="spec-msg" class="muted"></div></div>
+    <div id="p-body"></div>
+  </section>
+
+  <div id="about" class="glass" hidden>
+    <button id="about-close" class="icon close" type="button" aria-label="Close">×</button>
+    <h2>About this map</h2>
+    <p><b>RESPECT</b> (REstframe SPECtral Transformer) is a transformer encoder trained by contrastive learning on 1,443,974 DESI DR1 quasar spectra. It maps each spectrum to a 128-dimensional embedding. Two spectra with similar features get similar embeddings. The encoder never sees a label.</p>
+    <p>Each point is one spectrum. The 3D layout is a UMAP projection of all 1,443,974 embeddings (n<sub>neighbors</sub> = 100, min_dist = 0.99, Euclidean metric). UMAP keeps neighbors close, but distances across the map have no exact meaning. All similarities on this page are cosine similarities in the 128-dimensional embedding.</p>
+    <p>The page shows <span id="about-n"></span> spectra: a random sample of 100,000, plus the 31 Type II seeds, the 1,000 highest-ranked Type II candidates and the 333 outliers of the paper. The spectra are shown with 5 pixels of the encoder's log-wavelength grid combined into one (about 195 km/s per pixel).</p>
+    <p class="muted small">Spectra: DESI DR1. Images: DESI Legacy Imaging Surveys. Built with three.js.</p>
+  </div>
+
+  <div id="loading">
+    <div class="wordmark">RESPECT</div>
+    <div class="bar"><div id="load-bar"></div></div>
+    <div id="load-msg" class="muted small">Loading the map</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
